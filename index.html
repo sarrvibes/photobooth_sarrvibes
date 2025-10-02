@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+        body{
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container{
+            text-align: center;
+        }
+        video{
+            border: 2px solid #333;
+            width: 640px;
+            height: 480px;
+            transform: scaleX(-1);
+        }
+        .controls{
+            margin-top: 10px;
+        }
+        .controls input{
+            padding: 5px;
+            width: 100px;
+        }
+        .controls button{
+            padding: 10px 20px;
+            cursor: pointer;
+        }
+
+        #photos{
+            display: flex;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        .photo{
+            margin: 10px;
+            position: relative;
+        }
+
+        .photo img{
+            width: 160px;
+            height: 120px;
+            border: 2px solid #333;
+        }
+        .photo button{
+            position: absolute;
+            bottom: 5px;
+            left: 27.5px;
+            padding: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Photo Booth</h1>
+        <video autoplay id="video"></video>
+        <div class="controls">
+            <input type="number" min="0" placeholder="Timer(sec)" id="timer">
+            <button id="capture-btn">Capture</button>
+        </div>
+        <div id="photos"></div>
+    </div>
+
+    <script>
+        var video = document.getElementById("video");
+        var captureBtn = document.getElementById("capture-btn");
+        var photosContainer = document.getElementById("photos");
+        var timerInput = document.getElementById("timer");
+
+        navigator.mediaDevices.getUserMedia({video: true}).then((stream) => {
+            video.srcObject = stream
+        })
+
+        captureBtn.addEventListener("click", () =>{
+            var timer = timerInput.value -1;
+            if(timer > 0){
+                captureBtn.disabled = true;
+                var countdown = setInterval(() =>{
+                    captureBtn.textContent = `Capture(${timer})`
+                    if(timer <= 0){
+                        clearInterval(countdown)
+                        captureBtn.textContent = "Capture";
+                        captureBtn.disabled = false;
+                        capturePhoto()
+                    }
+                    timer --;
+                }, 1000)
+            } else{
+                capturePhoto()
+            }
+        })
+
+        function capturePhoto(){
+            var canvas = document.createElement("canvas")
+            var context = canvas.getContext("2d")
+            canvas.width = video.videoWidth
+            canvas.height = video.videoHeight
+
+            context.translate(canvas.width, 0);
+            context.scale(-1, 1);
+
+            context.drawImage(video, 0, 0, canvas.width, canvas.height)
+            var dataURL = canvas.toDataURL("image/png")
+
+            var photoDiv = document.createElement("div")
+            photoDiv.classList.add("photo")
+
+            var img = document.createElement("img")
+            img.src = dataURL
+            photoDiv.appendChild(img)
+
+            var downloadBtn = document.createElement("button")
+            downloadBtn.textContent = "Download"
+            downloadBtn.addEventListener("click", () =>{
+                var a = document.createElement("a")
+                a.href = dataURL
+                a.download = "photo.png"
+                a.click()
+            })
+
+            photoDiv.appendChild(downloadBtn)
+            photosContainer.appendChild(photoDiv)
+        }
+    </script>
+</body>
+</html>
