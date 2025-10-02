@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Photo Booth</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .container {
+      text-align: center;
+      position: relative;
+    }
+    video {
+      border: 2px solid #333;
+      width: 640px;
+      height: 480px;
+      transform: scaleX(-1);
+    }
+    .controls {
+      margin-top: 10px;
+    }
+    .controls input {
+      padding: 5px;
+      width: 100px;
+    }
+    .controls button {
+      padding: 10px 20px;
+      cursor: pointer;
+    }
+
+    #photos {
+      display: flex;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+    .photo {
+      margin: 10px;
+      position: relative;
+    }
+    .photo img {
+      width: 160px;
+      border: 2px solid #333;
+    }
+    .photo button {
+      position: absolute;
+      bottom: 5px;
+      left: 27.5px;
+      padding: 5px;
+      cursor: pointer;
+    }
+    a {
+      position: absolute;
+      top: 15px;
+      left: 30px;
+    }
+
+    /* countdown overlay */
+    #countdown {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 80px;
+      font-weight: bold;
+      color: white;
+      text-shadow: 2px 2px 8px black;
+      display: none;
+    }
+
+    /* flash effect */
+    #flash {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: white;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease-out;
+    }
+  </style>
+</head>
+<body>
+  <div>
+    <a href="index.html">or wanna one frame?</a>
+  </div>
+  <div class="container">
+    <h1>Photo Booth</h1>
+    <div style="position: relative; display:inline-block;">
+      <video autoplay id="video"></video>
+      <div id="countdown">3</div>
+      <div id="flash"></div>
+    </div>
+    <div class="controls">
+      <input type="number" min="0" placeholder="Timer(sec)" id="timer">
+      <button id="capture-btn">Capture</button>
+    </div>
+    <div id="photos"></div>
+  </div>
+
+  <script>
+    var video = document.getElementById("video");
+    var captureBtn = document.getElementById("capture-btn");
+    var photosContainer = document.getElementById("photos");
+    var timerInput = document.getElementById("timer");
+    var countdownEl = document.getElementById("countdown");
+    var flashEl = document.getElementById("flash");
+
+    navigator.mediaDevices.getUserMedia({ video: true }).then((stream) => {
+      video.srcObject = stream;
+    });
+
+    captureBtn.addEventListener("click", () => {
+      capturePhotoStrip();
+    });
+
+    async function capturePhotoStrip() {
+      var canvas = document.createElement("canvas");
+      var context = canvas.getContext("2d");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight * 4;
+
+      for (let i = 0; i < 4; i++) {
+        await showCountdown(3); // countdown 3 detik
+        flash(); // efek flash
+
+        context.save();
+        context.translate(canvas.width, 0);
+        context.scale(-1, 1);
+        context.drawImage(video, 0, i * video.videoHeight, canvas.width, video.videoHeight);
+        context.restore();
+      }
+
+      var dataURL = canvas.toDataURL("image/png");
+
+      var photoDiv = document.createElement("div");
+      photoDiv.classList.add("photo");
+
+      var img = document.createElement("img");
+      img.src = dataURL;
+      img.style.height = "480px"; // preview strip
+      photoDiv.appendChild(img);
+
+      var downloadBtn = document.createElement("button");
+      downloadBtn.textContent = "Download";
+      downloadBtn.addEventListener("click", () => {
+        var a = document.createElement("a");
+        a.href = dataURL;
+        a.download = "photostrip.png";
+        a.click();
+      });
+
+      photoDiv.appendChild(downloadBtn);
+      photosContainer.appendChild(photoDiv);
+    }
+
+    function showCountdown(seconds) {
+      return new Promise((resolve) => {
+        let count = seconds;
+        countdownEl.style.display = "block";
+        countdownEl.textContent = count;
+
+        let interval = setInterval(() => {
+          count--;
+          if (count > 0) {
+            countdownEl.textContent = count;
+          } else {
+            clearInterval(interval);
+            countdownEl.style.display = "none";
+            resolve();
+          }
+        }, 1000);
+      });
+    }
+
+    function flash() {
+      flashEl.style.opacity = 1;
+      setTimeout(() => {
+        flashEl.style.opacity = 0;
+      }, 100);
+    }
+  </script>
+</body>
+</html>
